@@ -1,0 +1,131 @@
+## sobrevivencia com 360 dias geral
+
+teste6 <- survival::survfit(Surv(tempo_1_360, recorreu_365) ~ hepatite,
+                            data = banco)
+
+plot360 <- ggsurvplot(
+  teste6,
+  conf.int = TRUE,
+  pval = "P < 0.001",
+  pval.coord = c(10, 0.75),
+  break.time.by = 60,
+  xlab = "Time (days)",
+  ylab = "Survival probability",
+  legend.title = "",
+  legend.labs = c("Hepatitis - No", "Hepatitis - Yes"),
+  risk.table = "abs_pct",
+  risk.table.title = "Risk - n (%)",
+  risk.table.linewidth = 3,
+  risk.table.y.text = FALSE,
+  ggtheme = theme_classic(),
+  font.x = 10,
+  font.y = 10,
+  font.legend = 10,
+  font.title = 20,
+  title = "A)",
+  ylim = c(0.7, 1))
+
+
+####  sobrevivencia com 360 dias para hepatite B
+hepb <- banco %>%
+  filter(CLAS_ETIOL1 == 2 | hepatite == 0) %>%
+  select(ID.2, idade, SEXO.2, CS_ZONA, hepatite, CLAS_ETIOL1,
+         tempo_1_360, recorreu_365)
+
+
+teste_b <- survival::survfit(Surv(tempo_1_360, recorreu_365) ~ hepatite,
+                             data = hepb)
+
+plot_b <- ggsurvplot(
+  teste_b,
+  conf.int = TRUE,
+  pval = "P < 0.001",
+  pval.coord = c(10, 0.75),
+  break.time.by = 60,
+  xlab = "Time (days)",
+  ylab = "Survival probability",
+  legend.title = "",
+  legend.labs = c("Hepatitis - No", "Hepatitis - Yes"),
+  risk.table = "abs_pct",
+  risk.table.title = "Risk - n (%)",
+  risk.table.linewidth = 3,
+  risk.table.y.text = FALSE,
+  ggtheme = theme_classic(),
+  font.x = 10,
+  font.y = 10,
+  font.legend = 10,
+  font.title = 20,
+  title = "B)",
+  ylim = c(0.7, 1)
+)
+
+
+# Banco hepc: casos de hepatite C (CLAS_ETIOL1 == 3) + todos sem hepatite
+hepc <- banco %>%
+  filter(CLAS_ETIOL1 == 3 | hepatite == 0) %>%
+  select(ID.2, idade, SEXO.2, CS_ZONA, hepatite, CLAS_ETIOL1,
+         tempo_1_360, recorreu_365)
+
+table(hepc$hepatite, useNA = "ifany")   # conferir: 0 = sem hepatite, 1 = hepatite C
+
+teste_c <- survival::survfit(Surv(tempo_1_360, recorreu_365) ~ hepatite,
+                             data = hepc)
+
+plot_c <- ggsurvplot(
+  teste_c,
+  conf.int = TRUE,
+  pval = "P = 0.06",
+  pval.coord = c(10, 0.75),
+  break.time.by = 60,
+  xlab = "Time (days)",
+  ylab = "Survival probability",
+  legend.title = "",
+  legend.labs = c("Hepatitis - No", "Hepatitis - Yes"),
+  risk.table = "abs_pct",
+  risk.table.title = "Risk - n (%)",
+  risk.table.linewidth = 3,
+  risk.table.y.text = FALSE,
+  ggtheme = theme_classic(),
+  font.x = 10,
+  font.y = 10,
+  font.legend = 10,
+  font.title = 20,
+  title = "C)",
+  ylim = c(0.7, 1)
+)
+
+
+#########################################4
+
+# Banco hepd: casos de hepatite D (B + D) (CLAS_ETIOL1 == 4) + todos sem hepatite
+hepd <- banco %>%
+  filter(CLAS_ETIOL1 == 4 | hepatite == 0) %>%
+  select(ID.2, idade, SEXO.2, CS_ZONA, hepatite, CLAS_ETIOL1,
+         tempo_1_360, recorreu_365)
+
+
+teste_d <- survival::survfit(Surv(tempo_1_360, recorreu_365) ~ hepatite,
+                             data = hepd)
+
+plot_d <- ggsurvplot(
+  teste_d,
+  conf.int = TRUE,
+  pval = "P = 0.41",
+  pval.coord = c(10, 0.75),
+  break.time.by = 60,
+  xlab = "Time (days)",
+  ylab = "Survival probability",
+  legend.title = "",
+  legend.labs = c("Hepatitis - No", "Hepatitis - Yes"),
+  risk.table = "abs_pct",
+  risk.table.title = "Risk - n (%)",
+  risk.table.linewidth = 3,
+  risk.table.y.text = FALSE,
+  ggtheme = theme_classic(),
+  font.x = 10,
+  font.y = 10,
+  font.legend = 10,
+  font.title = 20,
+  title = "D)",
+  ylim = c(0.7, 1)
+)
