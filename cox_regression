@@ -1,0 +1,44 @@
+banco_reg <- banco %>%
+  mutate(
+    CS_ZONA = case_when(
+      CS_ZONA == 9 ~ NA_integer_,   # 9 = ignorado
+      CS_ZONA == 3 ~ 2L,            # periurbana junta com rural
+      TRUE ~ as.integer(CS_ZONA)
+    ),
+    CS_ZONA  = factor(CS_ZONA, levels = c(1, 2), labels = c("Urban", "Rural")),
+    SEXO.2   = factor(SEXO.2, levels = c("F", "M"), labels = c("Female", "Male")),
+    hepatite = factor(hepatite, levels = c(0, 1), labels = c("No", "Yes"))
+  )
+
+## Bancos de cada modelo: casos do vírus + todos sem hepatite
+reg_b <- banco_reg %>% filter(CLAS_ETIOL1 == 2 | hepatite == "No")
+reg_c <- banco_reg %>% filter(CLAS_ETIOL1 == 3 | hepatite == "No")
+reg_d <- banco_reg %>% filter(CLAS_ETIOL1 == 4 | hepatite == "No")
+
+## Modelos
+formula_cox <- Surv(tempo_1_360, recorreu_365) ~ idade + SEXO.2 + CS_ZONA + hepatite
+
+modelo_geral <- coxph(formula_cox, data = banco_reg)
+modelo_b     <- coxph(formula_cox, data = reg_b)
+modelo_c     <- coxph(formula_cox, data = reg_c)
+modelo_d     <- coxph(formula_cox, data = reg_d)
+
+## Tabela com os 4 modelos
+## Obs.: a referência de CS_ZONA é Urban, então o HR é de Rural vs Urban
+tab_model(
+  modelo_geral, modelo_b, modelo_c, modelo_d,
+  transform = "exp",
+  pred.labels = c("Age (years)",
+                  "Sex (Male)",
+                  "Zone (Rural)",
+                  "Hepatitis (Yes)"),
+  dv.labels = c("General Model", "Hepatitis B Model",
+                "Hepatitis C Model", "Hepatitis D Model"),
+  string.pred = "Predictors",
+  string.est = "Hazard Ratio",
+  string.ci = "CI (95%)",
+  string.p = "p-value",
+  digits.p = 3,
+  show.r2 = TRUE,
+  file = "tabela3_regressao_cox.doc"
+)
