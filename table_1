@@ -1,0 +1,142 @@
+banco <-  read.csv2("final_table.csv", fileEncoding = "latin1")
+
+banco <- banco %>%
+  mutate(
+    hepatite = case_when(
+      CLAS_ETIOL %in% c(2, 3, 4) & CLASSI_FIN %in% c(1, 2) ~ 1,
+      TRUE ~ 0
+    )
+  )
+
+
+##  mostra qual vírus, só entre os casos confirmados que entram na análise.
+banco <- banco %>%
+  mutate(
+    CLAS_ETIOL1 = case_when(
+      hepatite == 1 ~ CLAS_ETIOL,
+      hepatite == 0 & !is.na(CLAS_ETIOL) ~ NA_integer_,
+      TRUE ~ NA_integer_
+    )
+  )
+
+## FORMA (aguda/crônica) só para os casos de hepatite confirmados.
+## Sem isso, o registro ID.2 = 14672 (CLAS_ETIOL = 6, FORMA = 2) entrava
+## na tabela e o total de formas ficava 399 em vez de 398.
+banco <- banco %>%
+  mutate(FORMA = if_else(hepatite == 1, FORMA, NA_integer_))
+
+tabela <- banco %>% select(idade,SEXO.2,RACA, NIV_ESCOLA, COD_OCUP, CS_ZONA, 
+                           hepatite, CLAS_ETIOL1, FORMA,recorreu_365)
+
+
+
+tabela$SEXO.2 <- str_replace(tabela$SEXO.2, "F", "0")
+tabela$SEXO.2 <- str_replace(tabela$SEXO.2, "M", "1")
+
+tabela$SEXO.2 <- factor(tabela$SEXO.2,
+                        levels = c(0,1),
+                        labels = c("Female", "Male"))
+
+
+
+tabela$RACA <- factor(tabela$RACA,
+                      levels = c(1,2,3,4,5),
+                      labels = c("White","Black","Yellow","Mixed","Indigenous"))
+
+
+tabela$NIV_ESCOLA <- factor(tabela$NIV_ESCOLA)
+tabela$NIV_ESCOLA <- str_replace(tabela$NIV_ESCOLA, "10",NA_character_)
+
+tabela$NIV_ESCOLA <- factor(tabela$NIV_ESCOLA,
+                            levels = c(0,1,2,3,4,5,6,7,8),
+                            labels = c("Illiterate", "1st to 4th grade incomplete",
+                                       "4th grade complete", "5th to 8th grade incomplete",
+                                       "Elementary school complete", "High school incomplete",
+                                       "High school complete", "Higher education incomplete",
+                                       "Higher education complete"))
+
+
+tabela <- tabela %>% 
+  mutate(NIV_ESCOLA = recode(NIV_ESCOLA, 
+                             "1st to 4th grade incomplete" = 'Elementary school incomplete',
+                             "4th grade complete" = 'Elementary school incomplete',
+                             "5th to 8th grade incomplete" = 'Elementary school incomplete',
+                             "High school complete" = 'High school complete',
+                             "Higher education incomplete" = 'High school complete'))
+
+
+
+
+
+tabela$COD_OCUP <- factor(tabela$COD_OCUP)
+tabela$COD_OCUP <- str_replace(tabela$COD_OCUP, "99",NA_character_)
+
+tabela$COD_OCUP <- factor(tabela$COD_OCUP,
+                          levels = c(1,2,3,4,5,6,7,8,10,11),
+                          labels = c("Agriculture", "Livestock", "Domestic work", "Tourism",
+                                     "Mining", "Vegetation exploitation", "Hunting/Fishing",
+                                     " Road/Dam construction","Traveler", "Other"))
+
+
+tabela$hepatite <- factor(tabela$hepatite,
+                          levels = c(0,1),
+                          labels = c("No", "Yes"))
+
+
+
+tabela$CLAS_ETIOL1 <- factor(tabela$CLAS_ETIOL1,
+                             levels = c("2","3","4"),
+                             labels = c("Virus B","Virus C","Virus B and D"))
+
+
+
+
+tabela$FORMA <- factor(tabela$FORMA,
+                       levels = c(1,2),
+                       labels = c("Acute", "Chronic"))
+
+
+
+tabela$recorreu_365 <- factor(tabela$recorreu_365,
+                              levels = c(0,1),
+                              labels = c("No", "Yes"))
+
+
+
+
+tabela$CS_ZONA <- as.factor(tabela$CS_ZONA)
+
+tabela$CS_ZONA <- str_replace(tabela$CS_ZONA, "9", NA_character_)
+
+
+tabela <- tabela %>%
+  mutate(CS_ZONA = case_when(
+    CS_ZONA == "3" ~ "2",  # Se CS_ZONA for 3, substitui por 2
+    TRUE ~ CS_ZONA     # Mantém os demais valores inalterados
+  ))
+
+tabela$CS_ZONA <- factor(tabela$CS_ZONA,
+                         levels = c(1,2),
+                         labels = c("Urban", "Rural"))
+
+
+
+
+
+label_list <-list(idade = "Age",
+                  SEXO.2 = "Sex",
+                  RACA = "Race",
+                  NIV_ESCOLA = "Education level",
+                  COD_OCUP = "Occupation ",
+                  CS_ZONA = "Zone",
+                  hepatite = "Hepatitis",
+                  CLAS_ETIOL1 = "Etiologic classification",
+                  FORMA = "Form", 
+                  recorreu_365 = "Recurrence in 360 days")
+
+
+
+tabela_socio <- tabela %>% tbl_summary(label = label_list,missing_text = "Missing data",
+                                       statistic =  all_categorical() ~ '{n} / {N} ({p}%)') %>% 
+  modify_caption("**Table 1. Sociodemographic information**") %>% 
+  modify_header(label ~ "**Variables**") %>% bold_labels()
