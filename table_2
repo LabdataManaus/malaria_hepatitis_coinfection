@@ -1,0 +1,9 @@
+tabela2 <- tabela %>% select(recorreu_365, idade, SEXO.2,  CS_ZONA, hepatite, CLAS_ETIOL1) %>% 
+  tbl_summary(by = recorreu_365, missing_text = 'Missing data', label = label_list, statistic =  all_categorical() ~ '{n} / {N} ({p}%)') %>%
+  modify_header(label ~ "**Variables**") %>% 
+  modify_spanning_header(c("stat_1", "stat_2") ~ "**Recurrence**") %>% 
+  modify_caption("**Table 4. Recurrence in 360 days**") %>% 
+  bold_labels() %>% add_overall(col_label = "**Total**") %>% 
+  add_p(test = all_categorical() ~ "fisher.test", 
+        test.args = all_categorical() ~ list(workspace = 2e7),
+        pvalue_fun = label_style_pvalue(digits = 2)) %>% bold_p()
